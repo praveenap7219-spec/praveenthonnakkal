@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Praveen Thonnnakal — DI Conformist & DI Supervisor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08090c;
+      --surface: #111319;
+      --surface-2: #171a22;
+      --border: rgba(255,255,255,0.09);
+      --text: #f4f5f7;
+      --muted: #9aa1b2;
+      --accent: #e0b15e;
+      --accent-soft: rgba(224,177,94,0.14);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+    /* Topbar */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(8,9,12,0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; min-height: 66px; flex-wrap: wrap; padding: 8px 0;
+    }
+    .logo { font-weight: 700; letter-spacing: 0.12em; font-size: 0.88rem; text-transform: uppercase; }
+    .logo span { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 500;
+      cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-gold { background: var(--accent); color: #090a0d; border-color: var(--accent); font-weight: 600; }
+    .btn-gold:hover { background: #eab967; color: #090a0d; }
+    .btn-sm { padding: 5px 10px; font-size: 0.75rem; border-radius: 6px; }
+    .btn-danger:hover { border-color: #ef4444; color: #f87171; }
+
+    /* Admin-Only Visibility Rules */
+    .admin-only { display: none !important; }
+    body.is-admin .admin-only { display: inline-flex !important; }
+    body.is-admin .admin-only-block { display: block !important; }
+    body.is-admin .admin-only-flex { display: flex !important; }
+
+    .admin-badge {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #10b981; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.3);
+      padding: 4px 10px; border-radius: 999px;
+    }
+
+    /* Profile / Hero Section */
+    .profile-section {
+      padding: 48px 0 36px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 36px;
+      align-items: start;
+    }
+    @media (max-width: 820px) { .profile-section { grid-template-columns: 1fr; } }
+
+    /* Strict 4:5 Aspect Ratio */
+    .ratio-4-5 {
+      aspect-ratio: 4 / 5;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(155deg, #161923 0%, #0e1016 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ratio-4-5 img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform-origin: center center;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      user-select: none;
+    }
+    .placeholder-45 {
+      text-align: center;
+      padding: 18px;
+      color: var(--muted);
+      font-size: 0.76rem;
+      letter-spacing: 0.06em;
+    }
+    .placeholder-45 strong {
+      display: block; color: var(--text); font-size: 0.96rem;
+      margin-bottom: 6px; letter-spacing: 0.01em;
+    }
+    .placeholder-45 .year-pill {
+      display: inline-block; margin-top: 6px; padding: 2px 8px;
+      border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+      font-size: 0.7rem; font-weight: 600;
+    }
+
+    .profile-meta .badge {
+      display: inline-block; font-size: 0.75rem; font-weight: 600;
+      color: var(--accent); background: var(--accent-soft);
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .profile-meta h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.12; margin-bottom: 8px; }
+    .profile-meta .role-line { font-size: 1.05rem; color: var(--accent); font-weight: 500; margin-bottom: 14px; }
+    .profile-meta .bio { color: var(--muted); max-width: 720px; margin-bottom: 18px; }
+    .profile-controls-bar { display: none; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .contact-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; font-size: 0.84rem; }
+    .chip {
+      background: var(--surface); border: 1px solid var(--border); padding: 8px 14px;
+      border-radius: 8px; color: var(--text); text-decoration: none;
+      display: inline-flex; align-items: center; gap: 7px; transition: 0.2s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .chip-label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .contact-section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 28px; margin-bottom: 48px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px;
+    }
+    .contact-cards { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* Category Jump Bar */
+    .cat-bar {
+      position: sticky; top: 66px; z-index: 30;
+      background: rgba(8,9,12,0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .cat-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .pill {
+      white-space: nowrap; padding: 6px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--muted); font-size: 0.8rem; cursor: pointer;
+    }
+    .pill.active, .pill:hover { background: var(--accent); color: #090a0d; border-color: var(--accent); font-weight: 600; }
+
+    /* Separate Category Columns / Sections */
+    .categories-wrapper { padding: 36px 0 80px; display: flex; flex-direction: column; gap: 44px; }
+    .category-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .cat-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px; padding-bottom: 14px;
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .cat-title-wrap { display: flex; align-items: center; gap: 10px; }
+    .cat-title-wrap h2 { font-size: 1.35rem; font-weight: 600; }
+    .count-tag {
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    }
+
+    /* 4:5 Column Grid inside each Category */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 1100px) { .cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+    @media (max-width: 440px) { .cards-grid { grid-template-columns: 1fr; } }
+
+    .work-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .work-card:hover { transform: translateY(-2px); border-color: rgba(224,177,94,0.35); }
+    .work-title { font-size: 0.96rem; font-weight: 600; line-height: 1.3; }
+    .work-sub { font-size: 0.78rem; color: var(--muted); }
+    .card-actions { display: none; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+    .empty-msg { color: var(--muted); font-size: 0.88rem; padding: 12px 0; }
+
+    /* Modal / Editor Drawer */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      display: none; align-items: center; justify-content: center;
+      z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; max-width: 760px; width: 100%;
+      max-height: 92vh; overflow-y: auto; padding: 24px;
+    }
+    .modal-sm { max-width: 420px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-grid { display: grid; grid-template-columns: 220px 1fr; gap: 22px; align-items: start; }
+    @media (max-width: 660px) { .modal-grid { grid-template-columns: 1fr; } }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+      font-size: 0.86rem; font-family: inherit;
+    }
+    .slider-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .slider-box { background: var(--bg); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; }
+    .slider-box label { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+    .slider-box input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 44px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .footer-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .admin-trigger {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 0.76rem; cursor: pointer; opacity: 0.55; transition: 0.2s;
+    }
+    .admin-trigger:hover { opacity: 1; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="logo">PRAVEEN THONNNAKAL <span>// DI PORTFOLIO</span></div>
+      <div class="nav-actions">
+        <a href="#categoriesContainer" class="btn btn-sm" style="text-decoration:none;">Works</a>
+        <a href="#contact" class="btn btn-sm" style="text-decoration:none;">Contact</a>
+        <!-- Admin-only toolbar (hidden from regular visitors) -->
+        <span class="admin-badge admin-only">Admin Mode</span>
+        <button class="btn btn-gold admin-only" id="openAddModalBtn">+ Add Work</button>
+        <button class="btn admin-only" id="openProfileModalBtn">Edit Profile & Photo</button>
+        <button class="btn admin-only" id="autoFetchPostersBtn" title="Fetch missing posters from Wikipedia/Google">Auto-Fetch Posters</button>
+        <button class="btn admin-only" id="exportJsonBtn" title="Download JSON backup">Export JSON</button>
+        <button class="btn admin-only" id="importJsonBtn" title="Load JSON backup">Import JSON</button>
+        <button class="btn admin-only" id="changeCredsBtn" title="Change Admin Username & Password">Change Login</button>
+        <button class="btn btn-danger admin-only" id="logoutAdminBtn">Exit Admin</button>
+        <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Profile Section -->
+  <section class="container profile-section">
+    <div>
+      <div class="ratio-4-5" id="profilePreviewBox">
+        <img id="profileImgEl" alt="Praveen Thonnnakal" style="display:none;" />
+        <div class="placeholder-45" id="profilePlaceholder">
+          <strong>Praveen Thonnnakal</strong>
+          DI Conformist & DI Supervisor
+        </div>
+      </div>
+      <div class="profile-controls-bar admin-only-flex">
+        <button class="btn btn-sm" id="quickProfilePhotoBtn">Upload / Edit 4:5 Photo</button>
+      </div>
+    </div>
+
+    <div class="profile-meta">
+      <span class="badge" id="pStudioBadge">Studio Hue • Kochi</span>
+      <h1 id="pName">Praveen Thonnnakal</h1>
+      <div class="role-line" id="pRole">DI Conformist & DI Supervisor</div>
+      <p class="bio" id="pBio"></p>
+      <div class="contact-chips" id="pChips"></div>
+    </div>
+  </section>
+
+  <!-- Category Filter / Jump Bar -->
+  <div class="cat-bar">
+    <div class="container cat-pills" id="catPills"></div>
+  </div>
+
+  <!-- Separate Category Columns / Blocks -->
+  <main class="container categories-wrapper" id="categoriesContainer"></main>
+
+  <!-- Direct Contact Section -->
+  <section class="container" id="contact">
+    <div class="contact-section">
+      <div>
+        <span style="font-size:0.74rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); font-weight:600;">Bookings & Post-Production Inquiries</span>
+        <h2 style="font-size:1.45rem; margin-top:4px;">Get in Touch</h2>
+        <p style="color:var(--muted); font-size:0.88rem; margin-top:4px;">Available for Feature Films, Web Series, Ads & OTT Mastering • Kochi</p>
+      </div>
+      <div class="contact-cards" id="bottomContactCards"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-row">
+      <div>&copy; <span id="footYear"></span> Praveen Thonnnakal — DI Conformist & DI Supervisor, Studio Hue Kochi.</div>
+      <div>
+        <button class="admin-trigger" id="footerAdminBtn">Admin Login</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Admin Username & Password Login Modal -->
+  <div class="modal-backdrop" id="adminLoginBackdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Admin Login (/admin)</h3>
+        <button class="btn btn-sm" id="closeLoginModalBtn">✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+        Sign in with your Admin Username and Password to manage works, profile, and photos.
+      </p>
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="adminUserInput" placeholder="Enter username..." autocomplete="username" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="adminPassInput" placeholder="Enter password..." autocomplete="current-password" />
+      </div>
+      <div id="loginErrorMsg" style="display:none; color:#f87171; font-size:0.8rem; margin-bottom:10px;"></div>
+      <div class="modal-footer">
+        <button class="btn" id="cancelLoginBtn">Cancel</button>
+        <button class="btn btn-gold" id="submitLoginBtn">Sign In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Credentials Modal -->
+  <div class="modal-backdrop" id="changeCredsBackdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Update Admin Credentials</h3>
+        <button class="btn btn-sm" id="closeCredsModalBtn">✕</button>
+      </div>
+      <div class="field">
+        <label>New Username</label>
+        <input type="text" id="newAdminUserInput" />
+      </div>
+      <div class="field">
+        <label>New Password (min 4 characters)</label>
+        <input type="password" id="newAdminPassInput" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="cancelCredsBtn">Cancel</button>
+        <button class="btn btn-gold" id="saveCredsBtn">Save Credentials</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Work Add / Edit + 4:5 Image Editor Modal (Admin Only) -->
+  <div class="modal-backdrop" id="workModalBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="workModalTitle">Add / Edit Work (4:5 Frame)</h3>
+        <button class="btn btn-sm" id="closeWorkModalBtn">✕</button>
+      </div>
+      <div class="modal-grid">
+        <div>
+          <div class="ratio-4-5" id="modal45Box">
+            <img id="modalPreviewImg" alt="4:5 Preview" style="display:none;" />
+            <div class="placeholder-45" id="modal45Placeholder">
+              <strong>4:5 Frame</strong>
+              No image selected
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" type="button" id="uploadFileBtn">Upload Image</button>
+            <button class="btn btn-sm" type="button" id="fetchSinglePosterBtn">Find Poster</button>
+            <button class="btn btn-sm" type="button" id="resetTransformBtn">Reset Crop</button>
+            <input type="file" id="workFileInput" accept="image/*" style="display:none;" />
+          </div>
+        </div>
+
+        <div>
+          <div class="field">
+            <label>Title *</label>
+            <input type="text" id="wTitle" placeholder="e.g. Bramayugam" />
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="field">
+              <label>Category Column</label>
+              <select id="wCategory">
+                <option value="Feature Film">Feature Film</option>
+                <option value="Short Film">Short Film</option>
+                <option value="Ads">Ads</option>
+                <option value="Music Video">Music Video</option>
+                <option value="Web Series">Web Series</option>
+                <option value="Documentary">Documentary</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Role</label>
+              <input type="text" id="wRole" placeholder="DI Conformist / DI Supervisor" />
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="field">
+              <label>Year</label>
+              <input type="text" id="wYear" placeholder="e.g. 2024" />
+            </div>
+            <div class="field">
+              <label>Studio / Notes</label>
+              <input type="text" id="wNotes" placeholder="Studio Hue, Kochi" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Google / Web Image URL</label>
+            <input type="text" id="wImgUrl" placeholder="Paste image link from Google Images..." />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-box">
+              <label>Zoom / Resize <span id="vZoom">1.00x</span></label>
+              <input type="range" id="sZoom" min="1" max="2.5" step="0.02" value="1" />
+            </div>
+            <div class="slider-box">
+              <label>Crop X (Pan) <span id="vX">0%</span></label>
+              <input type="range" id="sX" min="-50" max="50" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <label>Crop Y (Pan) <span id="vY">0%</span></label>
+              <input type="range" id="sY" min="-50" max="50" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <label>Brightness <span id="vBright">100%</span></label>
+              <input type="range" id="sBright" min="50" max="150" step="1" value="100" />
+            </div>
+            <div class="slider-box">
+              <label>Contrast <span id="vContrast">100%</span></label>
+              <input type="range" id="sContrast" min="50" max="150" step="1" value="100" />
+            </div>
+            <div class="slider-box">
+              <label>Saturation <span id="vSat">100%</span></label>
+              <input type="range" id="sSat" min="0" max="200" step="1" value="100" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="cancelWorkModalBtn">Cancel</button>
+        <button class="btn btn-gold" id="saveWorkBtn">Save Work</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal (Admin Only) -->
+  <div class="modal-backdrop" id="profileModalBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Edit Profile & 4:5 Portrait</h3>
+        <button class="btn btn-sm" id="closeProfileModalBtn">✕</button>
+      </div>
+      <div class="modal-grid">
+        <div>
+          <div class="ratio-4-5">
+            <img id="pModalImg" alt="Profile Preview" style="display:none;" />
+            <div class="placeholder-45" id="pModalPlaceholder">
+              <strong>4:5 Portrait</strong>
+              Upload or paste URL
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" type="button" id="pUploadBtn">Upload Photo</button>
+            <button class="btn btn-sm" type="button" id="pResetTransBtn">Reset Frame</button>
+            <input type="file" id="pFileInput" accept="image/*" style="display:none;" />
+          </div>
+        </div>
+        <div>
+          <div class="field"><label>Name</label><input type="text" id="inpName" /></div>
+          <div class="field"><label>Role / Title</label><input type="text" id="inpRole" /></div>
+          <div class="field"><label>Studio & Location</label><input type="text" id="inpStudio" /></div>
+          <div class="field"><label>Bio</label><textarea id="inpBio" rows="3"></textarea></div>
+          <div class="field"><label>Photo URL (Optional)</label><input type="text" id="inpPhotoUrl" placeholder="https://..." /></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="field"><label>Email Address</label><input type="email" id="inpEmail" placeholder="name@gmail.com" /></div>
+            <div class="field"><label>Mobile / WhatsApp</label><input type="text" id="inpPhone" placeholder="+91 98470 00000" /></div>
+            <div class="field"><label>Instagram URL or @handle</label><input type="text" id="inpInsta" placeholder="https://instagram.com/..." /></div>
+            <div class="field"><label>LinkedIn URL</label><input type="text" id="inpLinkedin" placeholder="https://linkedin.com/in/..." /></div>
+            <div class="field" style="grid-column: 1 / -1;"><label>IMDb URL (Optional)</label><input type="text" id="inpImdb" placeholder="https://imdb.com/..." /></div>
+          </div>
+          <div class="slider-row">
+            <div class="slider-box">
+              <label>Zoom <span id="pvZoom">1.00x</span></label>
+              <input type="range" id="psZoom" min="1" max="2.5" step="0.02" value="1" />
+            </div>
+            <div class="slider-box">
+              <label>Crop X <span id="pvX">0%</span></label>
+              <input type="range" id="psX" min="-50" max="50" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <label>Crop Y <span id="pvY">0%</span></label>
+              <input type="range" id="psY" min="-50" max="50" step="1" value="0" />
+            </div>
+            <div class="slider-box">
+              <label>Brightness <span id="pvBright">100%</span></label>
+              <input type="range" id="psBright" min="50" max="150" step="1" value="100" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="cancelProfileModalBtn">Cancel</button>
+        <button class="btn btn-gold" id="saveProfileBtn">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    const CATEGORIES = [
+      "Feature Film",
+      "Short Film",
+      "Ads",
+      "Music Video",
+      "Web Series",
+      "Documentary"
+    ];
+
+    const DEFAULT_DATA = {
+      "profile": {
+            "name": "Praveen Thonnnakal",
+            "role": "DI Conformist & DI Supervisor",
+            "experience": "10+ Years in Malayalam Film Industry",
+            "studio": "Studio Hue \u2022 Kochi",
+            "bio": "DI Conformist and DI Supervisor with 10+ years of experience in the Malayalam film industry, working out of Studio Hue, Kochi. Specialized in conforming, VFX turnovers, finishing pipelines, and theatrical/OTT delivery.",
+            "email": "praveenthonnnakal@gmail.com",
+            "phone": "+91 98470 00000",
+            "instagram": "https://instagram.com/praveenthonnnakal",
+            "linkedin": "https://linkedin.com/in/praveenthonnnakal",
+            "imdb": "",
+            "imageUrl": "",
+            "imgTransform": {
+                  "zoom": 1,
+                  "x": 0,
+                  "y": 0,
+                  "brightness": 100,
+                  "contrast": 100,
+                  "saturate": 100
+            }
+      },
+      "items": [
+            {
+                  "id": "feat-1",
+                  "title": "Anjaam Pathiraa",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2020",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Anjaam Pathiraa",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-2",
+                  "title": "Bhoothakaalam",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Bhoothakaalam",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-3",
+                  "title": "Paappan",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Paappan",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-4",
+                  "title": "Kaduva",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Kaduva",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-5",
+                  "title": "Hridayam",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Hridayam",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-6",
+                  "title": "Malikappuram",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Malikappuram",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-7",
+                  "title": "Nayattu",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2021",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Nayattu",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-8",
+                  "title": "Iratta",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Iratta",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-9",
+                  "title": "Pada",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Pada (film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-10",
+                  "title": "Jai Ganesh",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Jai Ganesh",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-11",
+                  "title": "Thankamani",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Thankamani (film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-12",
+                  "title": "Por Thozhil (Tamil)",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Por Thozhil",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-13",
+                  "title": "Churuli",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2021",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Churuli",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-14",
+                  "title": "Ariyippu",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Ariyippu",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-15",
+                  "title": "Nna Thaan Case Kodu",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Nna Thaan Case Kodu",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-16",
+                  "title": "Face and Faceless",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Face and Faceless",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-17",
+                  "title": "Nanpakal Nerathu Mayakkam",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Nanpakal Nerathu Mayakkam",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-18",
+                  "title": "Kaathal \u2013 The Core",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Kaathal \u2013 The Core",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-19",
+                  "title": "Drishyam 2",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2021",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Drishyam 2",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-20",
+                  "title": "Neru",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Neru",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-21",
+                  "title": "Bramayugam",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Bramayugam",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-22",
+                  "title": "Alone",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Alone (2023 film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-23",
+                  "title": "12th Man",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "12th Man (film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-24",
+                  "title": "Saudi Vellakka",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Saudi Vellakka",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-25",
+                  "title": "Porinju Mariam Jose",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2019",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Porinju Mariam Jose",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-26",
+                  "title": "Appan",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Appan (film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-27",
+                  "title": "Monster",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Monster (2022 film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-28",
+                  "title": "Sunny",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2021",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Sunny (2021 film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-29",
+                  "title": "Kooman",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Kooman",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-30",
+                  "title": "Bheemante Vazhi",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2021",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Bheemante Vazhi",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-31",
+                  "title": "Kothu",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Kothu",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-32",
+                  "title": "Kadina Kadoramee Andakadaham",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Kadina Kadoramee Andakadaham",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-33",
+                  "title": "Dear Friend",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Dear Friend (2022 film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-34",
+                  "title": "Ayalvaashi",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Ayalvaashi",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-35",
+                  "title": "Njan Marykutty",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2018",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Njan Marykutty",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-36",
+                  "title": "Mandakini",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Mandakini (2024 film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-37",
+                  "title": "Pathaam Valavu",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Pathaam Valavu",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-38",
+                  "title": "Kunjeldho",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2021",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Kunjeldho",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-39",
+                  "title": "Oru Thekkan Thallu Case",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Oru Thekkan Thallu Case",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-40",
+                  "title": "Malayankunju",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2022",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Malayankunju",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-41",
+                  "title": "Level Cross",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Level Cross (film)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-42",
+                  "title": "SPA",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2025",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "SPA Malayalam movie",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "feat-43",
+                  "title": "Moonwalk (Tamil)",
+                  "category": "Feature Film",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2025",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Moonwalk Tamil movie",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "ser-1",
+                  "title": "Perilloor Premier League",
+                  "category": "Web Series",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Perilloor Premier League",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "ser-2",
+                  "title": "Masterpeace",
+                  "category": "Web Series",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2023",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Masterpeace (web series)",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            },
+            {
+                  "id": "ser-3",
+                  "title": "Jai Mahendran",
+                  "category": "Web Series",
+                  "role": "DI Conformist & DI Supervisor",
+                  "year": "2024",
+                  "notes": "Studio Hue, Kochi",
+                  "wikiTitle": "Jai Mahendran",
+                  "imageUrl": "",
+                  "imgTransform": {
+                        "zoom": 1,
+                        "x": 0,
+                        "y": 0,
+                        "brightness": 100,
+                        "contrast": 100,
+                        "saturate": 100
+                  }
+            }
+      ]
+};
+
+    const STORAGE_KEY = "praveen_di_portfolio_final_v2";
+    const CREDS_KEY = "praveen_di_admin_creds_v2";
+    const SESSION_ADMIN_KEY = "praveen_di_is_admin_session_v2";
+
+    const DEFAULT_ADMIN_CREDS = {
+      username: "praveen",
+      password: "praveen@2026"
+    };
+
+    let state = loadState();
+    let isAdmin = checkInitialAdmin();
+    let activeCatFilter = "ALL";
+    let editingWorkId = null;
+    let draftWorkTransform = { zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 };
+    let draftProfileTransform = { zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 };
+
+    document.getElementById("footYear").textContent = new Date().getFullYear();
+
+    function getAdminCreds() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CREDS_KEY));
+        if (saved && saved.username && saved.password) return saved;
+      } catch (e) {}
+      return DEFAULT_ADMIN_CREDS;
+    }
+
+    function isAdminRoute() {
+      const path = window.location.pathname.replace(/\/+$/, "");
+      const hash = window.location.hash.toLowerCase();
+      const params = new URLSearchParams(window.location.search);
+      return path.endsWith("/admin") || hash === "#/admin" || hash === "#admin" || params.get("admin") === "1";
+    }
+
+    function checkInitialAdmin() {
+      const sessionOk = sessionStorage.getItem(SESSION_ADMIN_KEY) === "true";
+      if (isAdminRoute() && !sessionOk) {
+        setTimeout(() => openLoginModal(), 120);
+      }
+      return sessionOk;
+    }
+
+    window.addEventListener("hashchange", () => {
+      if (isAdminRoute() && !isAdmin) openLoginModal();
+    });
+
+    function setAdminMode(flag) {
+      isAdmin = !!flag;
+      if (isAdmin) {
+        document.body.classList.add("is-admin");
+        sessionStorage.setItem(SESSION_ADMIN_KEY, "true");
+        document.getElementById("footerAdminBtn").textContent = "Admin Active (Exit)";
+      } else {
+        document.body.classList.remove("is-admin");
+        sessionStorage.removeItem(SESSION_ADMIN_KEY);
+        document.getElementById("footerAdminBtn").textContent = "Admin Login";
+      }
+      renderCategories();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        alert("Storage limit reached for embedded images. Tip: Use image URLs or smaller images, and export a JSON backup.");
+      }
+    }
+
+    function compressUploadedImage(file, maxWidth = 800) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.onerror = () => resolve(reader.result);
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Fetch poster image from Wikipedia REST API (official film/series poster thumbnails)
+    async function fetchWikiPoster(queryTitle) {
+      if (!queryTitle) return "";
+      try {
+        const directUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(queryTitle.replace(/\s+/g, "_"))}`;
+        const res = await fetch(directUrl);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.originalimage && data.originalimage.source) return data.originalimage.source;
+          if (data.thumbnail && data.thumbnail.source) return data.thumbnail.source;
+        }
+        // Fallback Wikipedia search API
+        const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(queryTitle + " film")}&gsrlimit=1&prop=pageimages&piprop=original|thumbnail&pithumbsize=800&format=json&origin=*`;
+        const sRes = await fetch(searchUrl);
+        if (sRes.ok) {
+          const sData = await sRes.json();
+          const pages = sData.query && sData.query.pages ? Object.values(sData.query.pages) : [];
+          if (pages.length) {
+            if (pages[0].original && pages[0].original.source) return pages[0].original.source;
+            if (pages[0].thumbnail && pages[0].thumbnail.source) return pages[0].thumbnail.source;
+          }
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    async function autoPopulatePosters(forceAll = false) {
+      let updated = 0;
+      const targets = state.items.filter(item => forceAll || !item.imageUrl);
+      if (!targets.length) return;
+
+      // Fetch in small parallel batches of 6 for fast loading
+      for (let i = 0; i < targets.length; i += 6) {
+        const batch = targets.slice(i, i + 6);
+        await Promise.all(batch.map(async (item) => {
+          const img = await fetchWikiPoster(item.wikiTitle || item.title);
+          if (img) {
+            item.imageUrl = img;
+            updated++;
+          }
+        }));
+        if (updated > 0) {
+          saveState();
+          renderCategories();
+        }
+      }
+    }
+
+    function applyImgStyle(imgEl, placeholderEl, url, tr) {
+      const t = tr || { zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 };
+      if (url && url.trim()) {
+        imgEl.src = url.trim();
+        imgEl.style.display = "block";
+        if (placeholderEl) placeholderEl.style.display = "none";
+        imgEl.style.transform = `translate(${t.x}%, ${t.y}%) scale(${t.zoom})`;
+        imgEl.style.filter = `brightness(${t.brightness}%) contrast(${t.contrast}%) saturate(${t.saturate}%)`;
+      } else {
+        imgEl.removeAttribute("src");
+        imgEl.style.display = "none";
+        if (placeholderEl) placeholderEl.style.display = "block";
+      }
+    }
+
+    function renderProfile() {
+      const p = state.profile;
+      document.getElementById("pName").textContent = p.name || "Praveen Thonnnakal";
+      document.getElementById("pRole").textContent = p.role || "DI Conformist & DI Supervisor";
+      document.getElementById("pStudioBadge").textContent = `${p.studio || "Studio Hue • Kochi"} • ${p.experience || "10+ Years"}`;
+      document.getElementById("pBio").textContent = p.bio || "";
+      applyImgStyle(
+        document.getElementById("profileImgEl"),
+        document.getElementById("profilePlaceholder"),
+        p.imageUrl,
+        p.imgTransform
+      );
+
+      const formatSocialUrl = (val, base) => {
+        if (!val) return "";
+        const v = val.trim();
+        if (v.startsWith("http://") || v.startsWith("https://")) return v;
+        return base + v.replace(/^@/, "");
+      };
+
+      const links = [];
+      if (p.email) {
+        links.push(`<a class="chip" href="mailto:${escapeAttr(p.email)}"><span class="chip-label">Email</span> ${escapeHtml(p.email)}</a>`);
+      }
+      if (p.phone) {
+        const cleanDigits = p.phone.replace(/[^0-9]/g, "");
+        const telHref = `tel:${escapeAttr(p.phone.replace(/\s+/g, ""))}`;
+        links.push(`<a class="chip" href="${telHref}"><span class="chip-label">Mobile</span> ${escapeHtml(p.phone)}</a>`);
+        if (cleanDigits.length >= 10) {
+          links.push(`<a class="chip" href="https://wa.me/${cleanDigits}" target="_blank" rel="noopener"><span class="chip-label">WhatsApp</span> Chat</a>`);
+        }
+      }
+      if (p.instagram) {
+        const igHref = formatSocialUrl(p.instagram, "https://instagram.com/");
+        links.push(`<a class="chip" href="${escapeAttr(igHref)}" target="_blank" rel="noopener"><span class="chip-label">Instagram</span> Profile</a>`);
+      }
+      if (p.linkedin) {
+        const liHref = formatSocialUrl(p.linkedin, "https://linkedin.com/in/");
+        links.push(`<a class="chip" href="${escapeAttr(liHref)}" target="_blank" rel="noopener"><span class="chip-label">LinkedIn</span> Connect</a>`);
+      }
+      if (p.imdb) {
+        const imdbHref = formatSocialUrl(p.imdb, "https://www.imdb.com/");
+        links.push(`<a class="chip" href="${escapeAttr(imdbHref)}" target="_blank" rel="noopener"><span class="chip-label">IMDb</span> Credits</a>`);
+      }
+
+      const chipsHtml = links.join("");
+      document.getElementById("pChips").innerHTML = chipsHtml;
+      const bottomBox = document.getElementById("bottomContactCards");
+      if (bottomBox) bottomBox.innerHTML = chipsHtml;
+    }
+
+    function renderPills() {
+      const pillsEl = document.getElementById("catPills");
+      const allBtn = `<button class="pill ${activeCatFilter === "ALL" ? "active" : ""}" data-cat="ALL">All Columns (${state.items.length})</button>`;
+      const catBtns = CATEGORIES.map(cat => {
+        const count = state.items.filter(i => i.category === cat).length;
+        return `<button class="pill ${activeCatFilter === cat ? "active" : ""}" data-cat="${cat}">${cat} (${count})</button>`;
+      }).join("");
+      pillsEl.innerHTML = allBtn + catBtns;
+
+      pillsEl.querySelectorAll(".pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeCatFilter = btn.dataset.cat;
+          renderPills();
+          renderCategories();
+        });
+      });
+    }
+
+    function renderCategories() {
+      const container = document.getElementById("categoriesContainer");
+      const visibleCats = activeCatFilter === "ALL" ? CATEGORIES : CATEGORIES.filter(c => c === activeCatFilter);
+
+      container.innerHTML = visibleCats.map(cat => {
+        const items = state.items.filter(i => i.category === cat);
+        const cardsHtml = items.length
+          ? items.map(item => {
+              const t = item.imgTransform || {};
+              const styleAttr = item.imageUrl
+                ? `style="transform:translate(${t.x || 0}%, ${t.y || 0}%) scale(${t.zoom || 1});filter:brightness(${t.brightness || 100}%) contrast(${t.contrast || 100}%) saturate(${t.saturate || 100}%);"`
+                : "";
+              const adminButtons = isAdmin
+                ? `<div class="card-actions" style="display:flex;">
+                    <button class="btn btn-sm" onclick="openEditWork('${item.id}')">Edit / Image</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteWork('${item.id}')">Delete</button>
+                  </div>`
+                : "";
+              return `
+                <article class="work-card">
+                  <div class="ratio-4-5">
+                    ${
+                      item.imageUrl
+                        ? `<img src="${escapeAttr(item.imageUrl)}" alt="${escapeAttr(item.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" ${styleAttr} />
+                           <div class="placeholder-45" style="display:none;"><strong>${escapeHtml(item.title)}</strong>${escapeHtml(item.category)}${item.year ? `<br><span class="year-pill">${escapeHtml(item.year)}</span>` : ""}</div>`
+                        : `<div class="placeholder-45"><strong>${escapeHtml(item.title)}</strong>${escapeHtml(item.category)}${item.year ? `<br><span class="year-pill">${escapeHtml(item.year)}</span>` : ""}</div>`
+                    }
+                  </div>
+                  <div class="work-title">${escapeHtml(item.title)}</div>
+                  <div class="work-sub">${escapeHtml(item.role || "DI Conformist & DI Supervisor")}${item.year ? " • " + escapeHtml(item.year) : ""}${item.notes ? " • " + escapeHtml(item.notes) : ""}</div>
+                  ${adminButtons}
+                </article>
+              `;
+            }).join("")
+          : `<div class="empty-msg">No items in ${cat} yet.</div>`;
+
+        const addCatBtn = isAdmin
+          ? `<button class="btn btn-sm btn-gold" onclick="openAddWork('${cat}')">+ Add in ${cat}</button>`
+          : "";
+
+        return `
+          <section class="category-block" id="cat-${cat.toLowerCase().replace(/\s+/g, "-")}">
+            <div class="cat-header">
+              <div class="cat-title-wrap">
+                <h2>${cat}</h2>
+                <span class="count-tag">${items.length}</span>
+              </div>
+              ${addCatBtn}
+            </div>
+            <div class="cards-grid">${cardsHtml}</div>
+          </section>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+    function escapeAttr(str) { return escapeHtml(str); }
+
+    // Admin Login Handlers (/admin)
+    function openLoginModal() {
+      document.getElementById("adminUserInput").value = "";
+      document.getElementById("adminPassInput").value = "";
+      const errEl = document.getElementById("loginErrorMsg");
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      document.getElementById("adminLoginBackdrop").classList.add("open");
+      setTimeout(() => document.getElementById("adminUserInput").focus(), 50);
+    }
+
+    document.getElementById("footerAdminBtn").addEventListener("click", () => {
+      if (isAdmin) {
+        setAdminMode(false);
+        if (window.location.pathname.endsWith("/admin")) {
+          history.replaceState(null, "", "/");
+        }
+      } else {
+        openLoginModal();
+      }
+    });
+
+    document.getElementById("submitLoginBtn").addEventListener("click", () => {
+      const u = document.getElementById("adminUserInput").value.trim();
+      const p = document.getElementById("adminPassInput").value;
+      const creds = getAdminCreds();
+      const errEl = document.getElementById("loginErrorMsg");
+      if (u.toLowerCase() === creds.username.toLowerCase() && p === creds.password) {
+        document.getElementById("adminLoginBackdrop").classList.remove("open");
+        setAdminMode(true);
+      } else {
+        errEl.textContent = "Invalid username or password.";
+        errEl.style.display = "block";
+      }
+    });
+
+    ["adminUserInput", "adminPassInput"].forEach(id => {
+      document.getElementById(id).addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("submitLoginBtn").click();
+      });
+    });
+
+    document.getElementById("closeLoginModalBtn").addEventListener("click", () => document.getElementById("adminLoginBackdrop").classList.remove("open"));
+    document.getElementById("cancelLoginBtn").addEventListener("click", () => document.getElementById("adminLoginBackdrop").classList.remove("open"));
+    document.getElementById("logoutAdminBtn").addEventListener("click", () => {
+      setAdminMode(false);
+      if (window.location.pathname.endsWith("/admin")) {
+        history.replaceState(null, "", "/");
+      }
+    });
+
+    document.getElementById("changeCredsBtn").addEventListener("click", () => {
+      if (!isAdmin) return;
+      const creds = getAdminCreds();
+      document.getElementById("newAdminUserInput").value = creds.username;
+      document.getElementById("newAdminPassInput").value = creds.password;
+      document.getElementById("changeCredsBackdrop").classList.add("open");
+    });
+
+    document.getElementById("saveCredsBtn").addEventListener("click", () => {
+      if (!isAdmin) return;
+      const nu = document.getElementById("newAdminUserInput").value.trim();
+      const np = document.getElementById("newAdminPassInput").value;
+      if (nu.length < 3 || np.length < 4) return;
+      localStorage.setItem(CREDS_KEY, JSON.stringify({ username: nu, password: np }));
+      document.getElementById("changeCredsBackdrop").classList.remove("open");
+    });
+
+    document.getElementById("closeCredsModalBtn").addEventListener("click", () => document.getElementById("changeCredsBackdrop").classList.remove("open"));
+    document.getElementById("cancelCredsBtn").addEventListener("click", () => document.getElementById("changeCredsBackdrop").classList.remove("open"));
+
+    document.getElementById("autoFetchPostersBtn").addEventListener("click", async () => {
+      if (!isAdmin) return;
+      const btn = document.getElementById("autoFetchPostersBtn");
+      btn.textContent = "Fetching...";
+      await autoPopulatePosters(false);
+      btn.textContent = "Auto-Fetch Posters";
+      alert("Poster search complete.");
+    });
+
+    // Work Modal logic (Admin Only)
+    window.openAddWork = function(defaultCat = "Feature Film") {
+      if (!isAdmin) return;
+      editingWorkId = null;
+      document.getElementById("workModalTitle").textContent = "Add Work (4:5 Frame)";
+      document.getElementById("wTitle").value = "";
+      document.getElementById("wCategory").value = defaultCat;
+      document.getElementById("wRole").value = "DI Conformist & DI Supervisor";
+      document.getElementById("wYear").value = "";
+      document.getElementById("wNotes").value = "Studio Hue, Kochi";
+      document.getElementById("wImgUrl").value = "";
+      draftWorkTransform = { zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 };
+      syncWorkSliders();
+      updateWorkPreview();
+      document.getElementById("workModalBackdrop").classList.add("open");
+    };
+
+    window.openEditWork = function(id) {
+      if (!isAdmin) return;
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      editingWorkId = id;
+      document.getElementById("workModalTitle").textContent = `Edit: ${item.title}`;
+      document.getElementById("wTitle").value = item.title || "";
+      document.getElementById("wCategory").value = item.category || "Feature Film";
+      document.getElementById("wRole").value = item.role || "";
+      document.getElementById("wYear").value = item.year || "";
+      document.getElementById("wNotes").value = item.notes || "";
+      document.getElementById("wImgUrl").value = item.imageUrl || "";
+      draftWorkTransform = Object.assign({ zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 }, item.imgTransform || {});
+      syncWorkSliders();
+      updateWorkPreview();
+      document.getElementById("workModalBackdrop").classList.add("open");
+    };
+
+    window.deleteWork = function(id) {
+      if (!isAdmin) return;
+      if (!confirm("Delete this item?")) return;
+      state.items = state.items.filter(i => i.id !== id);
+      saveState();
+      renderPills();
+      renderCategories();
+    };
+
+    document.getElementById("fetchSinglePosterBtn").addEventListener("click", async () => {
+      const title = document.getElementById("wTitle").value.trim();
+      if (!title) return;
+      const url = await fetchWikiPoster(title);
+      if (url) {
+        document.getElementById("wImgUrl").value = url;
+        updateWorkPreview();
+      } else {
+        alert("No poster found automatically—paste a Google image link or upload from device.");
+      }
+    });
+
+    function syncWorkSliders() {
+      document.getElementById("sZoom").value = draftWorkTransform.zoom;
+      document.getElementById("sX").value = draftWorkTransform.x;
+      document.getElementById("sY").value = draftWorkTransform.y;
+      document.getElementById("sBright").value = draftWorkTransform.brightness;
+      document.getElementById("sContrast").value = draftWorkTransform.contrast;
+      document.getElementById("sSat").value = draftWorkTransform.saturate;
+      document.getElementById("vZoom").textContent = Number(draftWorkTransform.zoom).toFixed(2) + "x";
+      document.getElementById("vX").textContent = draftWorkTransform.x + "%";
+      document.getElementById("vY").textContent = draftWorkTransform.y + "%";
+      document.getElementById("vBright").textContent = draftWorkTransform.brightness + "%";
+      document.getElementById("vContrast").textContent = draftWorkTransform.contrast + "%";
+      document.getElementById("vSat").textContent = draftWorkTransform.saturate + "%";
+    }
+
+    function updateWorkPreview() {
+      const url = document.getElementById("wImgUrl").value;
+      applyImgStyle(
+        document.getElementById("modalPreviewImg"),
+        document.getElementById("modal45Placeholder"),
+        url,
+        draftWorkTransform
+      );
+    }
+
+    ["sZoom", "sX", "sY", "sBright", "sContrast", "sSat"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        draftWorkTransform.zoom = parseFloat(document.getElementById("sZoom").value);
+        draftWorkTransform.x = parseFloat(document.getElementById("sX").value);
+        draftWorkTransform.y = parseFloat(document.getElementById("sY").value);
+        draftWorkTransform.brightness = parseFloat(document.getElementById("sBright").value);
+        draftWorkTransform.contrast = parseFloat(document.getElementById("sContrast").value);
+        draftWorkTransform.saturate = parseFloat(document.getElementById("sSat").value);
+        syncWorkSliders();
+        updateWorkPreview();
+      });
+    });
+
+    document.getElementById("wImgUrl").addEventListener("input", updateWorkPreview);
+    document.getElementById("uploadFileBtn").addEventListener("click", () => document.getElementById("workFileInput").click());
+    document.getElementById("workFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const compressed = await compressUploadedImage(file, 800);
+      document.getElementById("wImgUrl").value = compressed;
+      updateWorkPreview();
+      e.target.value = "";
+    });
+
+    document.getElementById("resetTransformBtn").addEventListener("click", () => {
+      draftWorkTransform = { zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 };
+      syncWorkSliders();
+      updateWorkPreview();
+    });
+
+    document.getElementById("saveWorkBtn").addEventListener("click", () => {
+      if (!isAdmin) return;
+      const title = document.getElementById("wTitle").value.trim();
+      if (!title) { alert("Please enter a title."); return; }
+      const existing = editingWorkId ? state.items.find(i => i.id === editingWorkId) : null;
+      const payload = {
+        id: editingWorkId || ("work-" + Date.now()),
+        title,
+        category: document.getElementById("wCategory").value,
+        role: document.getElementById("wRole").value.trim(),
+        year: document.getElementById("wYear").value.trim(),
+        notes: document.getElementById("wNotes").value.trim(),
+        wikiTitle: existing && existing.wikiTitle ? existing.wikiTitle : title,
+        imageUrl: document.getElementById("wImgUrl").value.trim(),
+        imgTransform: Object.assign({}, draftWorkTransform)
+      };
+      if (editingWorkId) {
+        state.items = state.items.map(i => i.id === editingWorkId ? payload : i);
+      } else {
+        state.items.unshift(payload);
+      }
+      saveState();
+      renderPills();
+      renderCategories();
+      document.getElementById("workModalBackdrop").classList.remove("open");
+    });
+
+    document.getElementById("closeWorkModalBtn").addEventListener("click", () => document.getElementById("workModalBackdrop").classList.remove("open"));
+    document.getElementById("cancelWorkModalBtn").addEventListener("click", () => document.getElementById("workModalBackdrop").classList.remove("open"));
+    document.getElementById("openAddModalBtn").addEventListener("click", () => openAddWork("Feature Film"));
+
+    // Profile Modal (Admin Only)
+    function openProfileModal() {
+      if (!isAdmin) return;
+      const p = state.profile;
+      document.getElementById("inpName").value = p.name || "";
+      document.getElementById("inpRole").value = p.role || "";
+      document.getElementById("inpStudio").value = p.studio || "";
+      document.getElementById("inpBio").value = p.bio || "";
+      document.getElementById("inpPhotoUrl").value = p.imageUrl || "";
+      document.getElementById("inpEmail").value = p.email || "";
+      document.getElementById("inpPhone").value = p.phone || "";
+      document.getElementById("inpInsta").value = p.instagram || "";
+      document.getElementById("inpLinkedin").value = p.linkedin || "";
+      document.getElementById("inpImdb").value = p.imdb || "";
+      draftProfileTransform = Object.assign({ zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 }, p.imgTransform || {});
+      syncProfileSliders();
+      updateProfilePreview();
+      document.getElementById("profileModalBackdrop").classList.add("open");
+    }
+
+    function syncProfileSliders() {
+      document.getElementById("psZoom").value = draftProfileTransform.zoom;
+      document.getElementById("psX").value = draftProfileTransform.x;
+      document.getElementById("psY").value = draftProfileTransform.y;
+      document.getElementById("psBright").value = draftProfileTransform.brightness;
+      document.getElementById("pvZoom").textContent = Number(draftProfileTransform.zoom).toFixed(2) + "x";
+      document.getElementById("pvX").textContent = draftProfileTransform.x + "%";
+      document.getElementById("pvY").textContent = draftProfileTransform.y + "%";
+      document.getElementById("pvBright").textContent = draftProfileTransform.brightness + "%";
+    }
+
+    function updateProfilePreview() {
+      applyImgStyle(
+        document.getElementById("pModalImg"),
+        document.getElementById("pModalPlaceholder"),
+        document.getElementById("inpPhotoUrl").value,
+        draftProfileTransform
+      );
+    }
+
+    ["psZoom", "psX", "psY", "psBright"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        draftProfileTransform.zoom = parseFloat(document.getElementById("psZoom").value);
+        draftProfileTransform.x = parseFloat(document.getElementById("psX").value);
+        draftProfileTransform.y = parseFloat(document.getElementById("psY").value);
+        draftProfileTransform.brightness = parseFloat(document.getElementById("psBright").value);
+        syncProfileSliders();
+        updateProfilePreview();
+      });
+    });
+
+    document.getElementById("inpPhotoUrl").addEventListener("input", updateProfilePreview);
+    document.getElementById("pUploadBtn").addEventListener("click", () => document.getElementById("pFileInput").click());
+    document.getElementById("pFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const compressed = await compressUploadedImage(file, 800);
+      document.getElementById("inpPhotoUrl").value = compressed;
+      updateProfilePreview();
+      e.target.value = "";
+    });
+    document.getElementById("pResetTransBtn").addEventListener("click", () => {
+      draftProfileTransform = { zoom: 1, x: 0, y: 0, brightness: 100, contrast: 100, saturate: 100 };
+      syncProfileSliders();
+      updateProfilePreview();
+    });
+
+    document.getElementById("saveProfileBtn").addEventListener("click", () => {
+      if (!isAdmin) return;
+      state.profile = {
+        ...state.profile,
+        name: document.getElementById("inpName").value.trim() || "Praveen Thonnnakal",
+        role: document.getElementById("inpRole").value.trim() || "DI Conformist & DI Supervisor",
+        studio: document.getElementById("inpStudio").value.trim(),
+        bio: document.getElementById("inpBio").value.trim(),
+        imageUrl: document.getElementById("inpPhotoUrl").value.trim(),
+        email: document.getElementById("inpEmail").value.trim(),
+        phone: document.getElementById("inpPhone").value.trim(),
+        instagram: document.getElementById("inpInsta").value.trim(),
+        linkedin: document.getElementById("inpLinkedin").value.trim(),
+        imdb: document.getElementById("inpImdb").value.trim(),
+        imgTransform: Object.assign({}, draftProfileTransform)
+      };
+      saveState();
+      renderProfile();
+      document.getElementById("profileModalBackdrop").classList.remove("open");
+    });
+
+    document.getElementById("openProfileModalBtn").addEventListener("click", openProfileModal);
+    document.getElementById("quickProfilePhotoBtn").addEventListener("click", openProfileModal);
+    document.getElementById("closeProfileModalBtn").addEventListener("click", () => document.getElementById("profileModalBackdrop").classList.remove("open"));
+    document.getElementById("cancelProfileModalBtn").addEventListener("click", () => document.getElementById("profileModalBackdrop").classList.remove("open"));
+
+    // JSON Export / Import (Admin Only)
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      if (!isAdmin) return;
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "praveen-thonnnakal-di-portfolio-data.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      if (!isAdmin) return;
+      document.getElementById("importJsonInput").click();
+    });
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.items)) {
+            state = parsed;
+            saveState();
+            renderProfile();
+            renderPills();
+            renderCategories();
+            alert("Portfolio data imported successfully.");
+          }
+        } catch (err) {
+          alert("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    async function syncFromWordPress() {
+      const savedWp = localStorage.getItem("praveen_wp_api_base") || (window.PRAVEEN_WP_URL || "");
+      const base = savedWp.trim().replace(/\/$/, "");
+      if (!base) return false;
+      try {
+        const res = await fetch(`${base}/wp-json/praveen-di/v1/portfolio`, { cache: "no-store" });
+        if (!res.ok) return false;
+        const remote = await res.json();
+        if (remote && remote.profile && Array.isArray(remote.items)) {
+          state = remote;
+          renderProfile();
+          renderPills();
+          renderCategories();
+          return true;
+        }
+      } catch (e) {
+        console.warn("WordPress sync skipped (using local/default data):", e);
+      }
+      return false;
+    }
+
+    // Init
+    setAdminMode(isAdmin);
+    renderProfile();
+    renderPills();
+    renderCategories();
+    syncFromWordPress().then((synced) => {
+      if (!synced) {
+        autoPopulatePosters(false);
+      }
+    });
+  </script>
+</body>
+</html>
