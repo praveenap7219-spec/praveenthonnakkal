@@ -1479,6 +1479,23 @@
       return sessionOk;
     }
 
+
+    // Keyboard Shortcut: Ctrl + Shift + E (or Cmd + Shift + E on Mac) to open Admin Login / toggle Admin Mode
+    window.addEventListener("keydown", (e) => {
+      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+      if (isCtrlOrCmd && e.shiftKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        if (isAdmin) {
+          setAdminMode(false);
+          if (window.location.pathname.endsWith("/admin")) {
+            history.replaceState(null, "", "/");
+          }
+        } else {
+          openLoginModal();
+        }
+      }
+    });
+
     window.addEventListener("hashchange", () => {
       if (isAdminRoute() && !isAdmin) openLoginModal();
     });
